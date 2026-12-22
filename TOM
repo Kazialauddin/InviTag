@@ -52,10 +52,10 @@ h1{background:#14213d;color:#ffd166;text-align:center;padding:8px;border-radius:
 <script>
 // নতুন বাটন যোগ করতে এখানে এক লাইন বাড়ান
 const sounds = [
-  {text:'১০ টাকা ভাঙতি দিন', icon:'৳১০', file:'audio/10-taka.mp3',   color:'#f4a9c0'},
-  {text:'২০ টাকা ভাঙতি দিন', icon:'৳২০', file:'audio/20-taka.mp3',   color:'#9fd8a4'},
-  {text:'ভাঙতি নেই',         icon:'🪙', file:'audio/vangti-nei.mp3', color:'#ffc857'},
-  {text:'ওই কাউন্টারে যান',   icon:'👉', file:'audio/oi-counter.mp3', color:'#9ccbf0'}
+  {text:'১০ টাকা ভাঙতি দিন', icon:'৳১০', file:'10vangti.mp3',   color:'#f4a9c0'},
+  {text:'২০ টাকা ভাঙতি দিন', icon:'৳২০', file:'20vangti.mp3',   color:'#9fd8a4'},
+  {text:'ভাঙতি নেই',         icon:'🪙', file:'vangtiNei.mp3', color:'#ffc857'},
+  {text:'ওই কাউন্টারে যান',   icon:'👉', file:'oiCounter.mp3', color:'#9ccbf0'}
 ];
 const grid = document.getElementById('grid');
 const statusEl = document.getElementById('status');
