@@ -35,6 +35,11 @@ h1{background:#14213d;color:#ffd166;text-align:center;padding:8px;border-radius:
 @keyframes pulse{to{transform:scale(.96)}}
 @media (prefers-reduced-motion:reduce){.grid button.playing{animation:none}}
 #stop{background:#c62f3b;color:#fff;border:0;border-radius:16px}
+/* চার বাটন */
+.grid,.grid button{min-width:0}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px}
+.grid button{font-size:clamp(1.2rem,5.5vmin,2.6rem);gap:8px}
+.icon{font-size:clamp(2.2rem,11vmin,5rem)}
 </style>
 </head>
 <body>
@@ -47,14 +52,10 @@ h1{background:#14213d;color:#ffd166;text-align:center;padding:8px;border-radius:
 <script>
 // নতুন বাটন যোগ করতে এখানে এক লাইন বাড়ান
 const sounds = [
-  {text:'১০ টাকা খুচরা দিন', icon:'৳১০', file:'audio/10-taka.mp3',   color:'#f4a9c0'},
-  {text:'২০ টাকা খুচরা দিন', icon:'৳২০', file:'audio/20-taka.mp3',   color:'#9fd8a4'},
-  {text:'ভাংতি নেই',         icon:'🪙', file:'audio/vangti-nei.mp3', color:'#ffc857'},
-  {text:'ওই কাউন্টারে যান',   icon:'👉', file:'audio/oi-counter.mp3', color:'#9ccbf0'},
-  {text:'সর্বনিম্ন রিচার্জ ১০০ টাকা', icon:'৳১০০', file:'audio/min-recharge-100.mp3', color:'#c9b6f2'},
-  {text:'লাস্ট টিকিট ৯টা ৩০',  icon:'🎫', file:'audio/last-ticket-930.mp3',  color:'#f6a98a'},
-  {text:'লাস্ট ট্রেন ৯টা ৫০',   icon:'🚆', file:'audio/last-train-950.mp3',   color:'#8fd8d2'},
-  {text:'লাস্ট ট্রেন ১০টা ৩০',  icon:'🚆', file:'audio/last-train-1030.mp3',  color:'#d8e08a'}
+  {text:'১০ টাকা ভাঙতি দিন', icon:'৳১০', file:'audio/10-taka.mp3',   color:'#f4a9c0'},
+  {text:'২০ টাকা ভাঙতি দিন', icon:'৳২০', file:'audio/20-taka.mp3',   color:'#9fd8a4'},
+  {text:'ভাঙতি নেই',         icon:'🪙', file:'audio/vangti-nei.mp3', color:'#ffc857'},
+  {text:'ওই কাউন্টারে যান',   icon:'👉', file:'audio/oi-counter.mp3', color:'#9ccbf0'}
 ];
 const grid = document.getElementById('grid');
 const statusEl = document.getElementById('status');
