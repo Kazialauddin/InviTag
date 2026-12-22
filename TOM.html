@@ -40,6 +40,15 @@ h1{background:#14213d;color:#ffd166;text-align:center;padding:8px;border-radius:
 .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px}
 .grid button{font-size:clamp(1.2rem,5.5vmin,2.6rem);gap:8px}
 .icon{font-size:clamp(2.2rem,11vmin,5rem)}
+#talk{position:fixed;top:max(10px,env(safe-area-inset-top));right:16px;z-index:5;font-size:1.7rem;line-height:1.3;padding:2px 10px;border-radius:99px;background:#fff;color:#14213d;pointer-events:none}
+#talk[hidden]{display:none}
+#talk{display:flex;align-items:center}
+#talk svg{width:44px;height:36px;fill:none;stroke:#d62839;stroke-width:4;stroke-linecap:round}
+#talk path{animation:flow .9s linear infinite}
+#talk path:nth-child(2){animation-delay:.3s}
+#talk path:nth-child(3){animation-delay:.6s}
+@keyframes flow{0%{opacity:.2;transform:translateX(-5px)}45%{opacity:1}100%{opacity:.2;transform:translateX(5px)}}
+#talk[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -49,6 +58,7 @@ h1{background:#14213d;color:#ffd166;text-align:center;padding:8px;border-radius:
   <div class="grid" id="grid"></div>
   <button id="stop">⏹ থামান</button>
 </main>
+<div id="talk" hidden aria-hidden="true">🗣️<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M6 12q9 8 0 16"/><path d="M18 7q15 13 0 26"/><path d="M30 2q21 18 0 36"/></svg></div>
 <script>
 // নতুন বাটন যোগ করতে এখানে এক লাইন বাড়ান
 const sounds = [
@@ -60,9 +70,11 @@ const sounds = [
 const grid = document.getElementById('grid');
 const statusEl = document.getElementById('status');
 const player = new Audio();
+const talk = document.getElementById('talk');
 let active = null;
 
 function reset(message){
+  talk.hidden = true;
   if(active) active.classList.remove('playing');
   active = null;
   statusEl.textContent = message || 'যে কথা শোনাতে চান, সেই বাটনে চাপ দিন।';
@@ -82,6 +94,7 @@ sounds.forEach(s => {
     reset('বাজছে: ' + s.text);
     active = b;
     b.classList.add('playing');
+    talk.hidden = false;
     player.src = s.file;
     player.play().catch(err => {
       if(err.name !== 'AbortError') reset('বাজানো যায়নি। ফাইলটি আছে কিনা দেখুন: ' + s.file);
