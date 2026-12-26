@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<title>ক্যাশ কাউন্টার</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="একটি ক্যাশ কাউন্টার অ্যাপ যেখানে বাংলাদেশি টাকার নোট ও কয়েনের সংখ্যা বসালে মোট টাকা স্বয়ংক্রিয়ভাবে হিসাব হয়। দোকান বা ক্যাশিয়ারদের দৈনিক ক্যাশ গণনার জন্য উপযোগী, নোট-ভিত্তিক টেবিল, রিসেট বাটন ও মোট যোগফল দেখায়। অনেকটা পকেট ক্যালকুলেটর বা ক্যাশ রেজিস্টার টিলি কাউন্ট শীটের মতো।">
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --text:#1a1c20; --muted:#6b7280;
+    --border:#e3e5e9; --accent:#0f766e; --accent-light:#ccfbf1;
+    --total-bg:#0f766e; --total-text:#ffffff; --danger:#dc2626;
+    --row-alt:#ccfbf1;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#121417; --card:#1c1f24; --text:#eef0f2; --muted:#9aa0a8;
+      --border:#2b2f36; --accent:#2dd4bf; --accent-light:#0f3b38;
+      --total-bg:#134e4a; --total-text:#eafffb; --danger:#f87171;
+      --row-alt:#1f3a37;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#121417; --card:#1c1f24; --text:#eef0f2; --muted:#9aa0a8;
+    --border:#2b2f36; --accent:#2dd4bf; --accent-light:#0f3b38;
+    --total-bg:#134e4a; --total-text:#eafffb; --danger:#f87171;
+    --row-alt:#1f3a37;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  html{scroll-padding-top:env(safe-area-inset-top,0px);}
+  body::before{
+    content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px);
+    background:var(--card); z-index:10;
+  }
+  header{
+    position:sticky; top:env(safe-area-inset-top,0px); z-index:5;
+    background:var(--card); border-bottom:1px solid var(--border);
+    padding:12px 16px; text-align:center;
+    position:relative;
+  }
+  header h1{margin:0 0 10px; font-size:1.05rem;}
+  .theme-toggle{
+    position:absolute; top:10px; right:14px;
+    width:34px; height:34px; border-radius:50%;
+    border:1px solid var(--border); background:var(--bg);
+    font-size:1rem; display:flex; align-items:center; justify-content:center;
+    padding:0;
+  }
+  main{max-width:480px; margin:0 auto; padding:16px; padding-bottom:24px;}
+  table{width:100%; border-collapse:collapse; background:var(--card); border-radius:12px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  thead th{
+    font-size:.78rem; color:var(--muted); text-align:left; font-weight:600;
+    padding:10px 10px; border-bottom:1px solid var(--border);
+  }
+  tbody td{padding:8px 10px; border-bottom:1px solid var(--border); font-size:.95rem;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:nth-child(odd){background:var(--row-alt);}
+  .denom{font-weight:600;}
+  .qty-input{
+    width:100%; padding:6px 2px; border:2px solid var(--border); border-radius:8px;
+    background:var(--bg); color:var(--text); font-size:.9rem; text-align:center;
+  }
+  thead th.col-t1, thead th.col-t2, thead th.col-t3, thead th.col-t4, thead th.col-t5,
+  td.qty-cell, th.col-count, td.count-cell{
+    width:54px;
+  }
+  td.qty-cell{padding:6px 4px;}
+  .count-input{
+    width:100%; padding:6px 2px; border:2px solid var(--border); border-radius:8px;
+    background:var(--bg); color:var(--muted); font-size:.9rem; text-align:center;
+    font-weight:700; pointer-events:none;
+  }
+  th.col-count{color:var(--muted); font-weight:700; text-align:center;}
+  .label-input{
+    width:38px; border:none; background:transparent; color:inherit;
+    font-size:.82rem; font-weight:700; text-align:center; padding:2px 0;
+    border-bottom:1px dashed currentColor;
+  }
+  .label-input:focus{outline:none; border-bottom-style:solid;}
+  thead th.col-t1, thead th.col-t2, thead th.col-t3, thead th.col-t4, thead th.col-t5{
+    text-align:center; font-weight:700;
+  }
+  thead th.col-t1{color:#2563eb;}
+  thead th.col-t2{color:#d97706;}
+  thead th.col-t3{color:#059669;}
+  thead th.col-t4{color:#db2777;}
+  thead th.col-t5{color:#7c3aed;}
+  .qty-input.t1{border-color:#2563eb; background:#eff6ff;}
+  .qty-input.t2{border-color:#d97706; background:#fffbeb;}
+  .qty-input.t3{border-color:#059669; background:#ecfdf5;}
+  .qty-input.t4{border-color:#db2777; background:#fdf2f8;}
+  .qty-input.t5{border-color:#7c3aed; background:#f5f3ff;}
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]) .qty-input.t1{background:#1e293b;}
+    :root:not([data-theme="light"]) .qty-input.t2{background:#2a2110;}
+    :root:not([data-theme="light"]) .qty-input.t3{background:#102420;}
+    :root:not([data-theme="light"]) .qty-input.t4{background:#2a1020;}
+    :root:not([data-theme="light"]) .qty-input.t5{background:#1e1530;}
+  }
+  :root[data-theme="dark"] .qty-input.t1{background:#1e293b;}
+  :root[data-theme="dark"] .qty-input.t2{background:#2a2110;}
+  :root[data-theme="dark"] .qty-input.t3{background:#102420;}
+  :root[data-theme="dark"] .qty-input.t4{background:#2a1020;}
+  :root[data-theme="dark"] .qty-input.t5{background:#1e1530;}
+  .subtotal{text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .overflow-wrap{overflow-x:auto;}
+  table{min-width:620px;}
+  .total-bar{
+    border-radius:10px;
+    padding:10px 14px;
+    background:var(--total-bg); color:var(--total-text);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .total-bar .label{font-size:.8rem; opacity:.85;}
+  .total-bar .amount{font-size:1.35rem; font-weight:700; font-variant-numeric:tabular-nums;}
+  .actions{display:flex; gap:10px; margin-top:14px;}
+  button.reset{
+    flex:1; padding:10px; border-radius:10px; border:1px solid var(--border);
+    background:var(--card); color:var(--danger); font-size:.95rem; font-weight:600;
+  }
+  .note{color:var(--muted); font-size:.8rem; text-align:center; margin-top:10px;}
+</style>
+</head>
+<body>
+<header>
+  <button class="theme-toggle" id="themeToggle" aria-label="থিম পরিবর্তন করুন">🌙</button>
+  <h1>💵 ক্যাশ কাউন্টার</h1>
+  <div class="total-bar">
+    <span class="label">সর্বমোট টাকা</span>
+    <span class="amount" id="grandTotal">৳ ০</span>
+  </div>
+</header>
+<main>
+  <div class="overflow-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>নোট/কয়েন</th>
+          <th class="col-count">মোট সংখ্যা</th>
+          <th class="col-t1"><input class="label-input" id="label-0" maxlength="6" value="t1"></th>
+          <th class="col-t2"><input class="label-input" id="label-1" maxlength="6" value="t2"></th>
+          <th class="col-t3"><input class="label-input" id="label-2" maxlength="6" value="t3"></th>
+          <th class="col-t4"><input class="label-input" id="label-3" maxlength="6" value="t4"></th>
+          <th class="col-t5"><input class="label-input" id="label-4" maxlength="6" value="t5"></th>
+          <th>সাবটোটাল</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="actions">
+    <button class="reset" id="resetBtn">রিসেট করুন</button>
+  </div>
+  <p class="note">এই হিসাব শুধু আপনার এই ডিভাইসে সংরক্ষিত থাকে।</p>
+</main>
+
+<script>
+const denominations = [1000,500,200,100,50,20,10,5,2,1];
+const tbody = document.getElementById('rows');
+const grandTotalEl = document.getElementById('grandTotal');
+
+function bnDigits(n){
+  const map = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
+  return String(n).replace(/[0-9]/g, d => map[d]);
+}
+function formatTaka(n){
+  const parts = Math.round(n).toString().split('').reverse();
+  let out = [];
+  for(let i=0;i<parts.length;i++){
+    if(i===3) out.push(',');
+    else if(i>3 && (i-3)%2===0) out.push(',');
+    out.push(parts[i]);
+  }
+  return bnDigits(out.reverse().join(''));
+}
+
+// ---- Dark/Light mode toggle ----
+const THEME_KEY = 'cash-counter-theme';
+const themeBtn = document.getElementById('themeToggle');
+
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+}
+
+async function saveTheme(theme){
+  try{
+    if(!window.storage) throw new Error('no storage api');
+    await window.storage.set(THEME_KEY, theme, false);
+  }catch(err){
+    try{ localStorage.setItem(THEME_KEY, theme); }catch(e2){}
+  }
+}
+
+async function loadTheme(){
+  let theme = null;
+  try{
+    const r = await window.storage.get(THEME_KEY, false);
+    theme = r.value;
+  }catch(err){
+    try{ theme = localStorage.getItem(THEME_KEY); }catch(e2){}
+  }
+  if(theme !== 'dark' && theme !== 'light'){
+    theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  applyTheme(theme);
+}
+
+themeBtn.addEventListener('click', () => {
+  const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  const next = current === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  saveTheme(next);
+});
+
+loadTheme();
+
+const BOX_COUNT = 5;
+let state = {};
+let labels = ['t1','t2','t3','t4','t5'];
+denominations.forEach(d => state[d] = new Array(BOX_COUNT).fill(0));
+
+const rowRefs = {}; // d -> { inputs: [input,...], countEl, subtotalEl }
+
+// Build the table DOM ONCE. Later updates change values/text in place
+// instead of recreating inputs, so the on-screen keyboard never closes.
+// Each t1..t5 box gets its OWN <td> (no shared colspan/flex wrapper), so
+// it stays fixed directly under its own column header.
+function buildTable(){
+  tbody.innerHTML = '';
+  denominations.forEach(d => {
+    const tr = document.createElement('tr');
+    const tdDenom = document.createElement('td');
+    tdDenom.className = 'denom';
+    tdDenom.textContent = '৳' + bnDigits(d);
+    tr.appendChild(tdDenom);
+
+    const tdCount = document.createElement('td');
+    tdCount.className = 'count-cell';
+    const countInp = document.createElement('input');
+    countInp.className = 'count-input';
+    countInp.readOnly = true;
+    countInp.tabIndex = -1;
+    countInp.value = '০';
+    tdCount.appendChild(countInp);
+    tr.appendChild(tdCount);
+
+    const inputs = [];
+    for(let i=0;i<BOX_COUNT;i++){
+      const tdQty = document.createElement('td');
+      tdQty.className = 'qty-cell';
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.min = '0';
+      inp.inputMode = 'numeric';
+      inp.placeholder = '০';
+      inp.className = 'qty-input t' + (i+1);
+      inp.dataset.denom = d;
+      inp.dataset.idx = i;
+      tdQty.appendChild(inp);
+      tr.appendChild(tdQty);
+      inputs.push(inp);
+    }
+
+    const tdSub = document.createElement('td');
+    tdSub.className = 'subtotal';
+    tr.appendChild(tdSub);
+
+    tbody.appendChild(tr);
+    rowRefs[d] = { inputs, countEl: countInp, subtotalEl: tdSub };
+  });
+}
+
+function updateRow(d){
+  const boxes = state[d] || new Array(BOX_COUNT).fill(0);
+  const qtySum = boxes.reduce((a,b) => a + (b||0), 0);
+  const sub = qtySum * d;
+  rowRefs[d].countEl.value = bnDigits(qtySum);
+  rowRefs[d].subtotalEl.textContent = '৳' + formatTaka(sub);
+  return sub;
+}
+
+function updateGrand(){
+  let grand = 0;
+  denominations.forEach(d => { grand += updateRow(d); });
+  grandTotalEl.textContent = '৳ ' + formatTaka(grand);
+}
+
+tbody.addEventListener('input', (e) => {
+  if(e.target.classList.contains('qty-input')){
+    const d = e.target.dataset.denom;
+    const idx = parseInt(e.target.dataset.idx, 10);
+    const val = parseInt(e.target.value, 10);
+    if(!state[d]) state[d] = new Array(BOX_COUNT).fill(0);
+    state[d][idx] = isNaN(val) || val < 0 ? 0 : val;
+    updateGrand();
+    save();
+  }
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  denominations.forEach(d => {
+    state[d] = new Array(BOX_COUNT).fill(0);
+    rowRefs[d].inputs.forEach(inp => inp.value = '');
+  });
+  updateGrand();
+  save();
+});
+
+labels.forEach((_, i) => {
+  const labelInput = document.getElementById('label-' + i);
+  labelInput.addEventListener('input', (e) => {
+    labels[i] = e.target.value;
+    save();
+  });
+});
+
+async function save(){
+  const payload = { quantities: state, labels };
+  try{
+    if(!window.storage) throw new Error('no storage api');
+    await window.storage.set('cash-counter-state', JSON.stringify(payload), false);
+  }catch(err){
+    try{ localStorage.setItem('cash-counter-state', JSON.stringify(payload)); }catch(e2){}
+  }
+}
+
+function normalize(loaded){
+  if(!loaded) return;
+  const quantities = loaded.quantities || loaded; // support old format (quantities only)
+  denominations.forEach(d => {
+    const v = quantities[d];
+    if(Array.isArray(v)){
+      const arr = v.slice(0, BOX_COUNT);
+      while(arr.length < BOX_COUNT) arr.push(0);
+      state[d] = arr.map(n => (typeof n === 'number' && n >= 0) ? n : 0);
+    } else if(typeof v === 'number' && v >= 0){
+      state[d] = [v, 0, 0, 0, 0];
+    }
+  });
+  if(Array.isArray(loaded.labels) && loaded.labels.length === BOX_COUNT){
+    labels = loaded.labels.map(s => (typeof s === 'string' && s.length) ? s : '');
+  }
+}
+
+async function load(){
+  buildTable();
+  let loaded = null;
+  try{
+    const r = await window.storage.get('cash-counter-state', false);
+    loaded = JSON.parse(r.value);
+  }catch(err){
+    try{
+      const raw = localStorage.getItem('cash-counter-state');
+      if(raw) loaded = JSON.parse(raw);
+    }catch(e2){}
+  }
+  normalize(loaded);
+  // apply loaded quantities to the already-built inputs
+  denominations.forEach(d => {
+    rowRefs[d].inputs.forEach((inp, i) => {
+      const v = state[d][i];
+      inp.value = v ? v : '';
+    });
+  });
+  labels.forEach((lab, i) => {
+    document.getElementById('label-' + i).value = lab;
+  });
+  updateGrand();
+}
+
+load();
+</script>
+</body>
+</html>
