@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cash Counter</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="A cash counter app where entering the quantity of each Bangladeshi Taka note or coin automatically calculates the total money. Useful for shops or cashiers doing a daily cash count, with a note-by-note table, a reset button and a running grand total, plus a per-note count column and editable sub-column labels. Similar to a pocket calculator or a cash register till-count sheet.">
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --text:#1a1c20; --muted:#6b7280;
+    --border:#e3e5e9; --accent:#0f766e; --accent-light:#ccfbf1;
+    --total-bg:#0f766e; --total-text:#ffffff; --danger:#dc2626;
+    --row-alt:#ccfbf1;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#121417; --card:#1c1f24; --text:#eef0f2; --muted:#9aa0a8;
+      --border:#2b2f36; --accent:#2dd4bf; --accent-light:#0f3b38;
+      --total-bg:#134e4a; --total-text:#eafffb; --danger:#f87171;
+      --row-alt:#1f3a37;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#121417; --card:#1c1f24; --text:#eef0f2; --muted:#9aa0a8;
+    --border:#2b2f36; --accent:#2dd4bf; --accent-light:#0f3b38;
+    --total-bg:#134e4a; --total-text:#eafffb; --danger:#f87171;
+    --row-alt:#1f3a37;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  html{scroll-padding-top:env(safe-area-inset-top,0px);}
+  body::before{
+    content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px);
+    background:var(--card); z-index:10;
+  }
+  header{
+    position:sticky; top:env(safe-area-inset-top,0px); z-index:5;
+    background:var(--card); border-bottom:1px solid var(--border);
+    padding:12px 16px; text-align:center;
+    position:relative;
+  }
+  header h1{margin:0 0 10px; font-size:1.05rem;}
+  .theme-toggle{
+    position:absolute; top:10px; right:14px;
+    width:34px; height:34px; border-radius:50%;
+    border:1px solid var(--border); background:var(--bg);
+    font-size:1rem; display:flex; align-items:center; justify-content:center;
+    padding:0;
+  }
+  main{max-width:480px; margin:0 auto; padding:16px; padding-bottom:24px;}
+  table{width:100%; border-collapse:separate; border-spacing:0; background:var(--card);}
+  thead th{
+    font-size:.78rem; color:var(--muted); text-align:left; font-weight:600;
+    padding:10px 10px; border-bottom:1px solid var(--border);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  tbody td{padding:8px 10px; border-bottom:1px solid var(--border); font-size:.95rem;}
+  .denom{font-size:.88rem; font-weight:700;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:nth-child(odd){background:var(--row-alt);}
+
+  .qty-input{
+    width:100%; padding:6px 2px; border:2px solid var(--border); border-radius:8px;
+    background:var(--bg); color:var(--text); font-size:.9rem; text-align:center;
+  }
+  thead th.col-t1, thead th.col-t2, thead th.col-t3, thead th.col-t4, thead th.col-t5,
+  td.qty-cell{
+    width:72px; min-width:72px;
+  }
+  td.qty-cell{padding:6px 3px;}
+
+  /* Frozen first two columns: stay fixed while the rest scrolls sideways */
+  .sticky-col1, .sticky-col2{
+    position:sticky; z-index:2;
+    padding:8px 6px !important;
+  }
+  .sticky-col1{left:0; width:62px; min-width:62px; max-width:62px;}
+  .sticky-col2{left:62px; width:58px; min-width:58px; max-width:58px;
+    box-shadow:2px 0 4px -2px rgba(0,0,0,.25);
+  }
+  thead .sticky-col1, thead .sticky-col2{background:var(--card); z-index:3;}
+  tbody tr:nth-child(odd) .sticky-col1, tbody tr:nth-child(odd) .sticky-col2{background:var(--row-alt);}
+  tbody tr:nth-child(even) .sticky-col1, tbody tr:nth-child(even) .sticky-col2{background:var(--card);}
+
+  .count-input{
+    width:100%; padding:6px 2px; border:2px solid var(--border); border-radius:8px;
+    background:var(--bg); color:var(--muted); font-size:.9rem; text-align:center;
+    font-weight:700; pointer-events:none;
+  }
+  th.col-count{color:var(--muted); font-weight:700; text-align:center;}
+  .label-input{
+    width:48px; border:none; background:transparent; color:inherit;
+    font-size:.72rem; font-weight:700; text-align:center; padding:2px 0;
+    border-bottom:1px dashed currentColor;
+  }
+  .label-input:focus{outline:none; border-bottom-style:solid;}
+  thead th.col-t1, thead th.col-t2, thead th.col-t3, thead th.col-t4, thead th.col-t5{
+    text-align:center; font-weight:700; padding:8px 1px;
+  }
+  .col-head{
+    display:flex; align-items:center; justify-content:center; gap:1px;
+    white-space:normal;
+  }
+  .col-check{
+    color:#16a34a; font-size:.68rem; font-weight:700; display:none; margin-left:1px;
+  }
+  .col-check.has-data{display:inline;}
+  .subtotal{text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .overflow-wrap{
+    overflow-x:auto; border-radius:12px;
+    box-shadow:0 1px 3px rgba(0,0,0,.06);
+  }
+  table{min-width:680px;}
+  .total-bar{
+    border-radius:10px;
+    padding:10px 14px;
+    background:var(--total-bg); color:var(--total-text);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .total-bar .label{font-size:.8rem; opacity:.85;}
+  .total-bar .amount{font-size:1.35rem; font-weight:700; font-variant-numeric:tabular-nums;}
+  .actions{display:flex; gap:10px; margin-top:14px;}
+  button.reset{
+    flex:1; padding:10px; border-radius:10px; border:1px solid var(--border);
+    background:var(--card); color:var(--danger); font-size:.95rem; font-weight:600;
+  }
+  .note{color:var(--muted); font-size:.8rem; text-align:center; margin-top:10px;}
+  tfoot td{padding:6px 4px; border-top:2px solid var(--border); background:var(--card); text-align:center;}
+  tfoot .foot-label{font-size:.7rem; font-weight:700; color:var(--muted); text-align:left; padding-left:6px;}
+  .foot-val{font-size:.68rem; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums;}
+  tfoot .sticky-col1, tfoot .sticky-col2{background:var(--card);}
+</style>
+</head>
+<body>
+<header>
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">🌙</button>
+  <h1>💵 Cash Counter</h1>
+  <div class="total-bar">
+    <span class="label">Grand Total</span>
+    <span class="amount" id="grandTotal">৳ 0</span>
+  </div>
+</header>
+<main>
+  <div class="overflow-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="sticky-col1">Note</th>
+          <th class="col-count sticky-col2">Count</th>
+          <th class="col-t1"><div class="col-head"><input class="label-input" id="label-0" maxlength="8" value="tvm1"><span class="col-check" id="check-0">✓</span></div></th>
+          <th class="col-t2"><div class="col-head"><input class="label-input" id="label-1" maxlength="8" value="tvm2"><span class="col-check" id="check-1">✓</span></div></th>
+          <th class="col-t3"><div class="col-head"><input class="label-input" id="label-2" maxlength="8" value="tvm4"><span class="col-check" id="check-2">✓</span></div></th>
+          <th class="col-t4"><div class="col-head"><input class="label-input" id="label-3" maxlength="8" value="cl"><span class="col-check" id="check-3">✓</span></div></th>
+          <th class="col-t5"><div class="col-head"><input class="label-input" id="label-4" maxlength="8" value="মর্নিং"><span class="col-check" id="check-4">✓</span></div></th>
+          <th>Amount</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+      <tfoot>
+        <tr>
+          <td class="sticky-col1 foot-label">Total</td>
+          <td class="sticky-col2"><span class="foot-val" id="footCount">0</span></td>
+          <td class="qty-cell"><span class="foot-val" id="foot-0">0</span></td>
+          <td class="qty-cell"><span class="foot-val" id="foot-1">0</span></td>
+          <td class="qty-cell"><span class="foot-val" id="foot-2">0</span></td>
+          <td class="qty-cell"><span class="foot-val" id="foot-3">0</span></td>
+          <td class="qty-cell"><span class="foot-val" id="foot-4">0</span></td>
+          <td><span class="foot-val" id="footSub">৳ 0</span></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <div class="actions">
+    <button class="reset" id="resetBtn">Reset</button>
+  </div>
+  <p class="note">This count is saved only on your device.</p>
+</main>
+
+<script>
+const denominations = [1000,500,200,100,50,20,10,5,2,1];
+const tbody = document.getElementById('rows');
+const grandTotalEl = document.getElementById('grandTotal');
+const footColEls = [0,1,2,3,4].map(i => document.getElementById('foot-' + i));
+const checkEls = [0,1,2,3,4].map(i => document.getElementById('check-' + i));
+const footCountEl = document.getElementById('footCount');
+const footSubEl = document.getElementById('footSub');
+
+function bnDigits(n){
+  return String(n);
+}
+function formatTaka(n){
+  const parts = Math.round(n).toString().split('').reverse();
+  let out = [];
+  for(let i=0;i<parts.length;i++){
+    if(i===3) out.push(',');
+    else if(i>3 && (i-3)%2===0) out.push(',');
+    out.push(parts[i]);
+  }
+  return bnDigits(out.reverse().join(''));
+}
+
+// ---- Dark/Light mode toggle ----
+const THEME_KEY = 'cash-counter-theme';
+const themeBtn = document.getElementById('themeToggle');
+
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+}
+
+async function saveTheme(theme){
+  try{
+    if(!window.storage) throw new Error('no storage api');
+    await window.storage.set(THEME_KEY, theme, false);
+  }catch(err){
+    try{ localStorage.setItem(THEME_KEY, theme); }catch(e2){}
+  }
+}
+
+async function loadTheme(){
+  let theme = null;
+  try{
+    const r = await window.storage.get(THEME_KEY, false);
+    theme = r.value;
+  }catch(err){
+    try{ theme = localStorage.getItem(THEME_KEY); }catch(e2){}
+  }
+  if(theme !== 'dark' && theme !== 'light'){
+    theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  applyTheme(theme);
+}
+
+themeBtn.addEventListener('click', () => {
+  const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  const next = current === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  saveTheme(next);
+});
+
+loadTheme();
+
+const BOX_COUNT = 5;
+let state = {};
+let labels = ['tvm1','tvm2','tvm4','cl','মর্নিং'];
+denominations.forEach(d => state[d] = new Array(BOX_COUNT).fill(0));
+
+const rowRefs = {}; // d -> { inputs: [input,...], countEl, subtotalEl }
+
+// Build the table DOM ONCE. Later updates change values/text in place
+// instead of recreating inputs, so the on-screen keyboard never closes.
+// Each t1..t5 box gets its OWN <td> (no shared colspan/flex wrapper), so
+// it stays fixed directly under its own column header.
+function buildTable(){
+  tbody.innerHTML = '';
+  denominations.forEach(d => {
+    const tr = document.createElement('tr');
+    const tdDenom = document.createElement('td');
+    tdDenom.className = 'denom sticky-col1';
+    tdDenom.textContent = '৳' + bnDigits(d);
+    tr.appendChild(tdDenom);
+
+    const tdCount = document.createElement('td');
+    tdCount.className = 'count-cell sticky-col2';
+    const countInp = document.createElement('input');
+    countInp.className = 'count-input';
+    countInp.readOnly = true;
+    countInp.tabIndex = -1;
+    countInp.value = '0';
+    tdCount.appendChild(countInp);
+    tr.appendChild(tdCount);
+
+    const inputs = [];
+    for(let i=0;i<BOX_COUNT;i++){
+      const tdQty = document.createElement('td');
+      tdQty.className = 'qty-cell';
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.min = '0';
+      inp.inputMode = 'numeric';
+      inp.placeholder = '0';
+      inp.className = 'qty-input t' + (i+1);
+      inp.dataset.denom = d;
+      inp.dataset.idx = i;
+      tdQty.appendChild(inp);
+      tr.appendChild(tdQty);
+      inputs.push(inp);
+    }
+
+    const tdSub = document.createElement('td');
+    tdSub.className = 'subtotal';
+    tr.appendChild(tdSub);
+
+    tbody.appendChild(tr);
+    rowRefs[d] = { inputs, countEl: countInp, subtotalEl: tdSub };
+  });
+}
+
+function updateRow(d){
+  const boxes = state[d] || new Array(BOX_COUNT).fill(0);
+  const qtySum = boxes.reduce((a,b) => a + (b||0), 0);
+  const sub = qtySum * d;
+  rowRefs[d].countEl.value = bnDigits(qtySum);
+  rowRefs[d].subtotalEl.textContent = '৳' + formatTaka(sub);
+  return sub;
+}
+
+function updateGrand(){
+  let grand = 0;
+  const colSums = new Array(BOX_COUNT).fill(0);
+  let totalCount = 0;
+  denominations.forEach(d => {
+    const boxes = state[d] || new Array(BOX_COUNT).fill(0);
+    boxes.forEach((v,i) => { colSums[i] += (v||0); });
+    totalCount += boxes.reduce((a,b) => a + (b||0), 0);
+    grand += updateRow(d);
+  });
+  grandTotalEl.textContent = '৳ ' + formatTaka(grand);
+  colSums.forEach((s,i) => {
+    footColEls[i].textContent = bnDigits(s);
+    checkEls[i].classList.toggle('has-data', s > 0);
+  });
+  footCountEl.textContent = bnDigits(totalCount);
+  footSubEl.textContent = '৳ ' + formatTaka(grand);
+}
+
+tbody.addEventListener('input', (e) => {
+  if(e.target.classList.contains('qty-input')){
+    const d = e.target.dataset.denom;
+    const idx = parseInt(e.target.dataset.idx, 10);
+    const val = parseInt(e.target.value, 10);
+    if(!state[d]) state[d] = new Array(BOX_COUNT).fill(0);
+    state[d][idx] = isNaN(val) || val < 0 ? 0 : val;
+    updateGrand();
+    save();
+  }
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  denominations.forEach(d => {
+    state[d] = new Array(BOX_COUNT).fill(0);
+    rowRefs[d].inputs.forEach(inp => inp.value = '');
+  });
+  updateGrand();
+  save();
+});
+
+labels.forEach((_, i) => {
+  const labelInput = document.getElementById('label-' + i);
+  labelInput.addEventListener('input', (e) => {
+    labels[i] = e.target.value;
+    save();
+  });
+});
+
+async function save(){
+  const payload = { quantities: state, labels };
+  try{
+    if(!window.storage) throw new Error('no storage api');
+    await window.storage.set('cash-counter-state', JSON.stringify(payload), false);
+  }catch(err){
+    try{ localStorage.setItem('cash-counter-state', JSON.stringify(payload)); }catch(e2){}
+  }
+}
+
+function normalize(loaded){
+  if(!loaded) return;
+  const quantities = loaded.quantities || loaded; // support old format (quantities only)
+  denominations.forEach(d => {
+    const v = quantities[d];
+    if(Array.isArray(v)){
+      const arr = v.slice(0, BOX_COUNT);
+      while(arr.length < BOX_COUNT) arr.push(0);
+      state[d] = arr.map(n => (typeof n === 'number' && n >= 0) ? n : 0);
+    } else if(typeof v === 'number' && v >= 0){
+      state[d] = [v, 0, 0, 0, 0];
+    }
+  });
+  if(Array.isArray(loaded.labels) && loaded.labels.length === BOX_COUNT){
+    labels = loaded.labels.map(s => (typeof s === 'string' && s.length) ? s : '');
+  }
+}
+
+async function load(){
+  buildTable();
+  let loaded = null;
+  try{
+    const r = await window.storage.get('cash-counter-state', false);
+    loaded = JSON.parse(r.value);
+  }catch(err){
+    try{
+      const raw = localStorage.getItem('cash-counter-state');
+      if(raw) loaded = JSON.parse(raw);
+    }catch(e2){}
+  }
+  normalize(loaded);
+  // apply loaded quantities to the already-built inputs
+  denominations.forEach(d => {
+    rowRefs[d].inputs.forEach((inp, i) => {
+      const v = state[d][i];
+      inp.value = v ? v : '';
+    });
+  });
+  labels.forEach((lab, i) => {
+    document.getElementById('label-' + i).value = lab;
+  });
+  updateGrand();
+}
+
+load();
+</script>
+</body>
+</html>
